@@ -46,11 +46,25 @@ Prometheus picks up every monitor and rule in every namespace.
 ## URLs (LAN only, no authentication)
 
 - Grafana: https://grafana.ingress.prod.k8s.renklus.ch
-- Prometheus: https://prometheus.ingress.prod.k8s.renklus.ch (also the remote-write endpoint `/api/v1/write`)
+- Prometheus: https://prometheus.ingress.prod.k8s.renklus.ch (also the remote-write endpoint `/api/v1/write` and the OTLP
+  endpoint `/api/v1/otlp/v1/metrics`)
 - Alertmanager: https://alertmanager.ingress.prod.k8s.renklus.ch
 
 Only HAProxy's ACME path is reachable from the internet, so the ingress hosts are LAN-only. Anyone in the LAN can read
 metrics and write into Prometheus; a Traefik basicAuth middleware would be the next step if that changes.
+
+## Pushed metrics (Proxmox)
+
+Proxmox pushes its metrics over OTLP/HTTP into Prometheus' OTLP receiver (`enableOTLPReceiver` in `k8s-prod/apps/monitoring.yaml`),
+configured in the Proxmox UI under Datacenter → Metric Server → Add → OpenTelemetry:
+
+- Server `prometheus.ingress.prod.k8s.renklus.ch`, port `443`, protocol HTTPS (verify the certificate, it is from Let's Encrypt)
+- Path `/api/v1/otlp/v1/metrics`
+
+Pushed series don't go through a scrape, so they have no `cluster` label and no `up` series. Prometheus maps the OTLP resource
+attributes `service.name`/`service.instance.id` to `job`/`instance` and puts all others on `target_info`; to have one on every
+series, list it in `prometheus.prometheusSpec.otlp.promoteResourceAttributes`. To alert on Proxmox going silent, use
+`absent_over_time(...)` on one of its metrics.
 
 ## Grafana admin password
 

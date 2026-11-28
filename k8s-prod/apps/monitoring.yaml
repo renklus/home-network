@@ -50,6 +50,9 @@ spec:
           value: 'configmap'
         - name: 'prometheus.prometheusSpec.enableRemoteWriteReceiver'
           value: 'true'
+        # Accepts pushed OTLP metrics at /api/v1/otlp/v1/metrics, e.g. from Proxmox' OpenTelemetry metric server (docs/monitoring.md)
+        - name: 'prometheus.prometheusSpec.enableOTLPReceiver'
+          value: 'true'
         - name: 'prometheus.prometheusSpec.retention'
           value: '180d'
         - name: 'prometheus.prometheusSpec.retentionSize'
