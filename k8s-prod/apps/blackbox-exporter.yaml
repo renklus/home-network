@@ -1,4 +1,4 @@
-# Probes endpoints from inside the prod cluster on behalf of Prometheus (ping, ...). The Probes and their alert rules are in
+# Probes endpoints from inside the prod cluster on behalf of Prometheus (ping, ...). The Probes, their alert rules and the dashboard are in
 # blackbox-exporter/.
 apiVersion: argoproj.io/v1alpha1
 kind: Application
