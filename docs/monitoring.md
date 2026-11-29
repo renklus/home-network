@@ -71,6 +71,8 @@ series. Prometheus maps the OTLP resource attributes `service.name`/`service.ins
 others on `target_info`; to have one on every series, list it in `prometheus.prometheusSpec.otlp.promoteResourceAttributes`.
 `ProxmoxMetricsMissing` (`k8s-prod/apps/monitoring/rules.yaml`) fires when `target_info{job="proxmox-ve"}` is missing for 15 minutes.
 
+https://www.virtuallyboring.com/proxmox-observability/
+
 ## Grafana admin password
 
 The repo is public, so the Secret is created manually, before the first sync of `monitoring`. Without it the Grafana pod
