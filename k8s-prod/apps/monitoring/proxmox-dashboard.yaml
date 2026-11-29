@@ -1,0 +1,378 @@
+# Grafana dashboard for the metrics Proxmox pushes over OTLP (docs/monitoring.md). grafana.com has no dashboard for Proxmox'
+# OpenTelemetry metric names, only for pve-exporter and InfluxDB. The Grafana sidecar loads ConfigMaps labelled
+# 'grafana_dashboard: "1"' from all namespaces. Edits made in the Grafana UI are lost on restart: export the JSON and paste it here instead.
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: proxmox-dashboard
+  namespace: monitoring
+  labels:
+    grafana_dashboard: '1'
+data:
+  proxmox.json: |
+    {
+      "uid": "proxmox-otlp",
+      "title": "Proxmox VE",
+      "tags": ["proxmox"],
+      "timezone": "browser",
+      "schemaVersion": 39,
+      "editable": true,
+      "refresh": "1m",
+      "time": { "from": "now-24h", "to": "now" },
+      "templating": {
+        "list": [
+          {
+            "name": "datasource",
+            "label": "Data source",
+            "type": "datasource",
+            "query": "prometheus"
+          },
+          {
+            "name": "node",
+            "label": "Node",
+            "type": "query",
+            "datasource": { "type": "prometheus", "uid": "${datasource}" },
+            "query": { "query": "label_values(proxmox_node_uptime, node)", "refId": "node" },
+            "refresh": 2,
+            "includeAll": true,
+            "multi": true,
+            "current": { "text": "All", "value": "$__all" }
+          },
+          {
+            "name": "guest",
+            "label": "Guest",
+            "type": "query",
+            "datasource": { "type": "prometheus", "uid": "${datasource}" },
+            "query": { "query": "label_values(proxmox_vm_uptime{node=~\"$node\"}, name)", "refId": "guest" },
+            "refresh": 2,
+            "includeAll": true,
+            "multi": true,
+            "current": { "text": "All", "value": "$__all" }
+          }
+        ]
+      },
+      "panels": [
+        {
+          "id": 1,
+          "type": "row",
+          "title": "Node",
+          "gridPos": { "x": 0, "y": 0, "w": 24, "h": 1 },
+          "collapsed": false,
+          "panels": []
+        },
+        {
+          "id": 2,
+          "type": "stat",
+          "title": "Uptime",
+          "gridPos": { "x": 0, "y": 1, "w": 4, "h": 4 },
+          "datasource": { "type": "prometheus", "uid": "${datasource}" },
+          "targets": [
+            { "refId": "A", "expr": "proxmox_node_uptime{node=~\"$node\"}", "legendFormat": "{{node}}", "instant": true }
+          ],
+          "options": { "reduceOptions": { "calcs": ["lastNotNull"] }, "colorMode": "none" },
+          "fieldConfig": { "defaults": { "unit": "s" } }
+        },
+        {
+          "id": 3,
+          "type": "stat",
+          "title": "CPU cores",
+          "gridPos": { "x": 4, "y": 1, "w": 4, "h": 4 },
+          "datasource": { "type": "prometheus", "uid": "${datasource}" },
+          "targets": [
+            { "refId": "A", "expr": "proxmox_node_cpustat_cpus{node=~\"$node\"}", "legendFormat": "{{node}}", "instant": true }
+          ],
+          "options": { "reduceOptions": { "calcs": ["lastNotNull"] }, "colorMode": "none" }
+        },
+        {
+          "id": 4,
+          "type": "gauge",
+          "title": "CPU",
+          "gridPos": { "x": 8, "y": 1, "w": 4, "h": 4 },
+          "datasource": { "type": "prometheus", "uid": "${datasource}" },
+          "targets": [
+            { "refId": "A", "expr": "proxmox_node_cpustat_cpu{node=~\"$node\"}", "legendFormat": "{{node}}", "instant": true }
+          ],
+          "options": { "reduceOptions": { "calcs": ["lastNotNull"] } },
+          "fieldConfig": {
+            "defaults": {
+              "unit": "percentunit", "min": 0, "max": 1,
+              "thresholds": { "mode": "absolute", "steps": [ { "value": null, "color": "green" }, { "value": 0.75, "color": "orange" }, { "value": 0.9, "color": "red" } ] }
+            }
+          }
+        },
+        {
+          "id": 5,
+          "type": "gauge",
+          "title": "Memory",
+          "gridPos": { "x": 12, "y": 1, "w": 4, "h": 4 },
+          "datasource": { "type": "prometheus", "uid": "${datasource}" },
+          "targets": [
+            { "refId": "A", "expr": "proxmox_node_memory_memused{node=~\"$node\"} / proxmox_node_memory_memtotal", "legendFormat": "{{node}}", "instant": true }
+          ],
+          "options": { "reduceOptions": { "calcs": ["lastNotNull"] } },
+          "fieldConfig": {
+            "defaults": {
+              "unit": "percentunit", "min": 0, "max": 1,
+              "thresholds": { "mode": "absolute", "steps": [ { "value": null, "color": "green" }, { "value": 0.8, "color": "orange" }, { "value": 0.9, "color": "red" } ] }
+            }
+          }
+        },
+        {
+          "id": 6,
+          "type": "gauge",
+          "title": "Root filesystem",
+          "description": "Used share of the root filesystem, as df shows it (used / (used + available to users)).",
+          "gridPos": { "x": 16, "y": 1, "w": 4, "h": 4 },
+          "datasource": { "type": "prometheus", "uid": "${datasource}" },
+          "targets": [
+            { "refId": "A", "expr": "proxmox_node_blockstat_used{node=~\"$node\"} / (proxmox_node_blockstat_used + proxmox_node_blockstat_bavail)", "legendFormat": "{{node}}", "instant": true }
+          ],
+          "options": { "reduceOptions": { "calcs": ["lastNotNull"] } },
+          "fieldConfig": {
+            "defaults": {
+              "unit": "percentunit", "min": 0, "max": 1,
+              "thresholds": { "mode": "absolute", "steps": [ { "value": null, "color": "green" }, { "value": 0.8, "color": "orange" }, { "value": 0.9, "color": "red" } ] }
+            }
+          }
+        },
+        {
+          "id": 7,
+          "type": "stat",
+          "title": "Guests running",
+          "gridPos": { "x": 20, "y": 1, "w": 4, "h": 4 },
+          "datasource": { "type": "prometheus", "uid": "${datasource}" },
+          "targets": [
+            { "refId": "A", "expr": "count by (node) (proxmox_vm_uptime{node=~\"$node\"} > 0)", "legendFormat": "{{node}}", "instant": true }
+          ],
+          "options": { "reduceOptions": { "calcs": ["lastNotNull"] }, "colorMode": "none" }
+        },
+        {
+          "id": 8,
+          "type": "timeseries",
+          "title": "CPU usage",
+          "gridPos": { "x": 0, "y": 5, "w": 12, "h": 8 },
+          "datasource": { "type": "prometheus", "uid": "${datasource}" },
+          "targets": [
+            { "refId": "A", "expr": "proxmox_node_cpustat_cpu{node=~\"$node\"}", "legendFormat": "{{node}}" }
+          ],
+          "fieldConfig": { "defaults": { "unit": "percentunit", "min": 0, "max": 1 } }
+        },
+        {
+          "id": 9,
+          "type": "timeseries",
+          "title": "Load average",
+          "gridPos": { "x": 12, "y": 5, "w": 12, "h": 8 },
+          "datasource": { "type": "prometheus", "uid": "${datasource}" },
+          "targets": [
+            { "refId": "A", "expr": "proxmox_node_cpustat_avg1{node=~\"$node\"}", "legendFormat": "{{node}} 1m" },
+            { "refId": "B", "expr": "proxmox_node_cpustat_avg5{node=~\"$node\"}", "legendFormat": "{{node}} 5m" },
+            { "refId": "C", "expr": "proxmox_node_cpustat_avg15{node=~\"$node\"}", "legendFormat": "{{node}} 15m" },
+            { "refId": "D", "expr": "proxmox_node_cpustat_cpus{node=~\"$node\"}", "legendFormat": "{{node}} cores" }
+          ],
+          "fieldConfig": {
+            "defaults": { "min": 0 },
+            "overrides": [
+              { "matcher": { "id": "byRegexp", "options": ".* cores" }, "properties": [ { "id": "custom.lineStyle", "value": { "fill": "dash", "dash": [10, 10] } } ] }
+            ]
+          }
+        },
+        {
+          "id": 10,
+          "type": "timeseries",
+          "title": "Memory",
+          "description": "ZFS ARC counts as used memory, but shrinks when guests need the memory.",
+          "gridPos": { "x": 0, "y": 13, "w": 12, "h": 8 },
+          "datasource": { "type": "prometheus", "uid": "${datasource}" },
+          "targets": [
+            { "refId": "A", "expr": "proxmox_node_memory_memused{node=~\"$node\"}", "legendFormat": "{{node}} used" },
+            { "refId": "B", "expr": "proxmox_node_memory_arcsize{node=~\"$node\"}", "legendFormat": "{{node}} ZFS ARC" },
+            { "refId": "C", "expr": "proxmox_node_memory_swapused{node=~\"$node\"}", "legendFormat": "{{node}} swap used" },
+            { "refId": "D", "expr": "proxmox_node_memory_memtotal{node=~\"$node\"}", "legendFormat": "{{node}} total" }
+          ],
+          "fieldConfig": {
+            "defaults": { "unit": "bytes", "min": 0 },
+            "overrides": [
+              { "matcher": { "id": "byRegexp", "options": ".* total" }, "properties": [ { "id": "custom.lineStyle", "value": { "fill": "dash", "dash": [10, 10] } } ] }
+            ]
+          }
+        },
+        {
+          "id": 11,
+          "type": "timeseries",
+          "title": "Network",
+          "description": "Received above, transmitted below the axis.",
+          "gridPos": { "x": 12, "y": 13, "w": 12, "h": 8 },
+          "datasource": { "type": "prometheus", "uid": "${datasource}" },
+          "targets": [
+            { "refId": "A", "expr": "rate(proxmox_node_network_receive_total{node=~\"$node\"}[$__rate_interval])", "legendFormat": "{{node}} {{device}} in" },
+            { "refId": "B", "expr": "-rate(proxmox_node_network_transmit_total{node=~\"$node\"}[$__rate_interval])", "legendFormat": "{{node}} {{device}} out" }
+          ],
+          "fieldConfig": { "defaults": { "unit": "Bps" } }
+        },
+        {
+          "id": 12,
+          "type": "row",
+          "title": "Storage",
+          "gridPos": { "x": 0, "y": 21, "w": 24, "h": 1 },
+          "collapsed": false,
+          "panels": []
+        },
+        {
+          "id": 13,
+          "type": "bargauge",
+          "title": "Storage usage",
+          "description": "Active storages only. Shared storages are reported by every node.",
+          "gridPos": { "x": 0, "y": 22, "w": 12, "h": 8 },
+          "datasource": { "type": "prometheus", "uid": "${datasource}" },
+          "targets": [
+            { "refId": "A", "expr": "(proxmox_storage_used{node=~\"$node\"} / proxmox_storage_total) and (proxmox_storage_active == 1)", "legendFormat": "{{storage}} ({{node}})", "instant": true }
+          ],
+          "options": { "reduceOptions": { "calcs": ["lastNotNull"] }, "displayMode": "gradient", "orientation": "horizontal", "showUnfilled": true },
+          "fieldConfig": {
+            "defaults": {
+              "unit": "percentunit", "min": 0, "max": 1,
+              "thresholds": { "mode": "absolute", "steps": [ { "value": null, "color": "green" }, { "value": 0.8, "color": "orange" }, { "value": 0.9, "color": "red" } ] }
+            }
+          }
+        },
+        {
+          "id": 14,
+          "type": "timeseries",
+          "title": "Storage used",
+          "gridPos": { "x": 12, "y": 22, "w": 12, "h": 8 },
+          "datasource": { "type": "prometheus", "uid": "${datasource}" },
+          "targets": [
+            { "refId": "A", "expr": "proxmox_storage_used{node=~\"$node\"} and (proxmox_storage_active == 1)", "legendFormat": "{{storage}} ({{node}})" }
+          ],
+          "fieldConfig": { "defaults": { "unit": "bytes", "min": 0 } }
+        },
+        {
+          "id": 15,
+          "type": "row",
+          "title": "Guests",
+          "gridPos": { "x": 0, "y": 30, "w": 24, "h": 1 },
+          "collapsed": false,
+          "panels": []
+        },
+        {
+          "id": 16,
+          "type": "table",
+          "title": "Guests",
+          "gridPos": { "x": 0, "y": 31, "w": 24, "h": 8 },
+          "datasource": { "type": "prometheus", "uid": "${datasource}" },
+          "targets": [
+            { "refId": "A", "expr": "proxmox_vm_uptime{node=~\"$node\", name=~\"$guest\"}", "format": "table", "instant": true },
+            { "refId": "B", "expr": "proxmox_vm_cpu{node=~\"$node\", name=~\"$guest\"}", "format": "table", "instant": true },
+            { "refId": "C", "expr": "proxmox_vm_cpus{node=~\"$node\", name=~\"$guest\"}", "format": "table", "instant": true },
+            { "refId": "D", "expr": "proxmox_vm_mem{node=~\"$node\", name=~\"$guest\"}", "format": "table", "instant": true },
+            { "refId": "E", "expr": "proxmox_vm_maxmem{node=~\"$node\", name=~\"$guest\"}", "format": "table", "instant": true }
+          ],
+          "transformations": [
+            { "id": "merge", "options": {} },
+            {
+              "id": "organize",
+              "options": {
+                "excludeByName": { "Time": true, "job": true },
+                "indexByName": { "vmid": 0, "name": 1, "type": 2, "node": 3, "Value #A": 4, "Value #B": 5, "Value #C": 6, "Value #D": 7, "Value #E": 8 },
+                "renameByName": { "vmid": "ID", "name": "Name", "type": "Type", "node": "Node", "Value #A": "Uptime", "Value #B": "CPU", "Value #C": "vCPUs", "Value #D": "Memory", "Value #E": "Memory max" }
+              }
+            }
+          ],
+          "options": { "sortBy": [ { "displayName": "ID" } ] },
+          "fieldConfig": {
+            "defaults": {},
+            "overrides": [
+              { "matcher": { "id": "byName", "options": "Uptime" }, "properties": [ { "id": "unit", "value": "s" }, { "id": "mappings", "value": [ { "type": "value", "options": { "0": { "text": "stopped", "color": "text" } } } ] } ] },
+              { "matcher": { "id": "byName", "options": "CPU" }, "properties": [ { "id": "unit", "value": "percentunit" }, { "id": "custom.cellOptions", "value": { "type": "gauge", "mode": "basic" } }, { "id": "min", "value": 0 }, { "id": "max", "value": 1 } ] },
+              { "matcher": { "id": "byName", "options": "Memory" }, "properties": [ { "id": "unit", "value": "bytes" } ] },
+              { "matcher": { "id": "byName", "options": "Memory max" }, "properties": [ { "id": "unit", "value": "bytes" } ] }
+            ]
+          }
+        },
+        {
+          "id": 17,
+          "type": "timeseries",
+          "title": "Guest CPU",
+          "description": "Share of the guest's vCPUs.",
+          "gridPos": { "x": 0, "y": 39, "w": 12, "h": 8 },
+          "datasource": { "type": "prometheus", "uid": "${datasource}" },
+          "targets": [
+            { "refId": "A", "expr": "proxmox_vm_cpu{node=~\"$node\", name=~\"$guest\"}", "legendFormat": "{{vmid}} {{name}}" }
+          ],
+          "fieldConfig": { "defaults": { "unit": "percentunit", "min": 0 } }
+        },
+        {
+          "id": 18,
+          "type": "timeseries",
+          "title": "Guest memory",
+          "gridPos": { "x": 12, "y": 39, "w": 12, "h": 8 },
+          "datasource": { "type": "prometheus", "uid": "${datasource}" },
+          "targets": [
+            { "refId": "A", "expr": "proxmox_vm_mem{node=~\"$node\", name=~\"$guest\"}", "legendFormat": "{{vmid}} {{name}}" }
+          ],
+          "fieldConfig": { "defaults": { "unit": "bytes", "min": 0 } }
+        },
+        {
+          "id": 19,
+          "type": "timeseries",
+          "title": "Guest network",
+          "description": "Received above, transmitted below the axis.",
+          "gridPos": { "x": 0, "y": 47, "w": 12, "h": 8 },
+          "datasource": { "type": "prometheus", "uid": "${datasource}" },
+          "targets": [
+            { "refId": "A", "expr": "rate(proxmox_vm_netin_total{node=~\"$node\", name=~\"$guest\"}[$__rate_interval])", "legendFormat": "{{vmid}} {{name}} in" },
+            { "refId": "B", "expr": "-rate(proxmox_vm_netout_total{node=~\"$node\", name=~\"$guest\"}[$__rate_interval])", "legendFormat": "{{vmid}} {{name}} out" }
+          ],
+          "fieldConfig": { "defaults": { "unit": "Bps" } }
+        },
+        {
+          "id": 20,
+          "type": "timeseries",
+          "title": "Guest disk I/O",
+          "description": "Read above, written below the axis.",
+          "gridPos": { "x": 12, "y": 47, "w": 12, "h": 8 },
+          "datasource": { "type": "prometheus", "uid": "${datasource}" },
+          "targets": [
+            { "refId": "A", "expr": "rate(proxmox_vm_diskread_total{node=~\"$node\", name=~\"$guest\"}[$__rate_interval])", "legendFormat": "{{vmid}} {{name}} read" },
+            { "refId": "B", "expr": "-rate(proxmox_vm_diskwrite_total{node=~\"$node\", name=~\"$guest\"}[$__rate_interval])", "legendFormat": "{{vmid}} {{name}} write" }
+          ],
+          "fieldConfig": { "defaults": { "unit": "Bps" } }
+        },
+        {
+          "id": 21,
+          "type": "timeseries",
+          "title": "Guest CPU pressure (some)",
+          "description": "Share of time in which at least one task of the guest waited for CPU (PSI).",
+          "gridPos": { "x": 0, "y": 55, "w": 8, "h": 8 },
+          "datasource": { "type": "prometheus", "uid": "${datasource}" },
+          "targets": [
+            { "refId": "A", "expr": "proxmox_vm_pressurecpusome{node=~\"$node\", name=~\"$guest\"}", "legendFormat": "{{vmid}} {{name}}" }
+          ],
+          "fieldConfig": { "defaults": { "unit": "percent", "min": 0 } }
+        },
+        {
+          "id": 22,
+          "type": "timeseries",
+          "title": "Guest I/O pressure (some)",
+          "description": "Share of time in which at least one task of the guest waited for I/O (PSI).",
+          "gridPos": { "x": 8, "y": 55, "w": 8, "h": 8 },
+          "datasource": { "type": "prometheus", "uid": "${datasource}" },
+          "targets": [
+            { "refId": "A", "expr": "proxmox_vm_pressureiosome{node=~\"$node\", name=~\"$guest\"}", "legendFormat": "{{vmid}} {{name}}" }
+          ],
+          "fieldConfig": { "defaults": { "unit": "percent", "min": 0 } }
+        },
+        {
+          "id": 23,
+          "type": "timeseries",
+          "title": "Guest memory pressure (some)",
+          "description": "Share of time in which at least one task of the guest waited for memory (PSI).",
+          "gridPos": { "x": 16, "y": 55, "w": 8, "h": 8 },
+          "datasource": { "type": "prometheus", "uid": "${datasource}" },
+          "targets": [
+            { "refId": "A", "expr": "proxmox_vm_pressurememorysome{node=~\"$node\", name=~\"$guest\"}", "legendFormat": "{{vmid}} {{name}}" }
+          ],
+          "fieldConfig": { "defaults": { "unit": "percent", "min": 0 } }
+        }
+      ]
+    }
