@@ -261,11 +261,11 @@ data:
           "gridPos": { "x": 0, "y": 31, "w": 24, "h": 8 },
           "datasource": { "type": "prometheus", "uid": "${datasource}" },
           "targets": [
-            { "refId": "A", "expr": "proxmox_vm_uptime{node=~\"$node\", name=~\"$guest\"}", "format": "table", "instant": true },
-            { "refId": "B", "expr": "proxmox_vm_cpu{node=~\"$node\", name=~\"$guest\"}", "format": "table", "instant": true },
-            { "refId": "C", "expr": "proxmox_vm_cpus{node=~\"$node\", name=~\"$guest\"}", "format": "table", "instant": true },
-            { "refId": "D", "expr": "proxmox_vm_mem{node=~\"$node\", name=~\"$guest\"}", "format": "table", "instant": true },
-            { "refId": "E", "expr": "proxmox_vm_maxmem{node=~\"$node\", name=~\"$guest\"}", "format": "table", "instant": true }
+            { "refId": "A", "expr": "max without (__name__) (proxmox_vm_uptime{node=~\"$node\", name=~\"$guest\"})", "format": "table", "instant": true },
+            { "refId": "B", "expr": "max without (__name__) (proxmox_vm_cpu{node=~\"$node\", name=~\"$guest\"})", "format": "table", "instant": true },
+            { "refId": "C", "expr": "max without (__name__) (proxmox_vm_cpus{node=~\"$node\", name=~\"$guest\"})", "format": "table", "instant": true },
+            { "refId": "D", "expr": "max without (__name__) (proxmox_vm_mem{node=~\"$node\", name=~\"$guest\"})", "format": "table", "instant": true },
+            { "refId": "E", "expr": "max without (__name__) (proxmox_vm_maxmem{node=~\"$node\", name=~\"$guest\"})", "format": "table", "instant": true }
           ],
           "transformations": [
             { "id": "merge", "options": {} },
