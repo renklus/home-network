@@ -53,6 +53,9 @@ spec:
         # Accepts pushed OTLP metrics at /api/v1/otlp/v1/metrics, e.g. from Proxmox' OpenTelemetry metric server (docs/monitoring.md)
         - name: 'prometheus.prometheusSpec.enableOTLPReceiver'
           value: 'true'
+        # Keep the OTLP metric names as sent, ignore unit sent by Proxmox because it is not correct.
+        - name: 'prometheus.prometheusSpec.otlp.translationStrategy'
+          value: 'UnderscoreEscapingWithoutSuffixes'
         - name: 'prometheus.prometheusSpec.retention'
           value: '180d'
         - name: 'prometheus.prometheusSpec.retentionSize'

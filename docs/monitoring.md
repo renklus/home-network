@@ -40,6 +40,7 @@ Prometheus picks up every monitor and rule in every namespace.
 | haproxy (rancher) | built-in Prometheus exporter on port 8405, chart ServiceMonitor | – (backends have no health checks; a broken ACME path shows up as `CertificateNotReady`) |
 | kyverno (rancher) | chart ServiceMonitors (admission, background controller) | – |
 | blackbox-exporter (prod) | `Probe` `ping` in `blackbox-exporter/ping.yaml` (ICMP, every 30s, e.g. `192.168.4.1`); dashboard "Blackbox / Ping" in `blackbox-exporter/dashboard.yaml` (the chart ships none) | `HostUnreachable` (no answer for 10 minutes) |
+| Proxmox (outside k8s) | pushes OTLP to Prometheus, `job="proxmox-ve"` ([Pushed metrics](#pushed-metrics-proxmox)) | `ProxmoxMetricsMissing` |
 | mealie, csi-nfs, rancher | no metrics endpoint or chart option | – |
 | everything | kubelet/cAdvisor, kube-state-metrics, node-exporter, CoreDNS | chart default rules: crash loops, pods not ready, failed Jobs (e.g. backups), PVCs filling up, nodes |
 
@@ -61,10 +62,14 @@ configured in the Proxmox UI under Datacenter → Metric Server → Add → Open
 - Server `prometheus.ingress.prod.k8s.renklus.ch`, port `443`, protocol HTTPS (verify the certificate, it is from Let's Encrypt)
 - Path `/api/v1/otlp/v1/metrics`
 
-Pushed series don't go through a scrape, so they have no `cluster` label and no `up` series. Prometheus maps the OTLP resource
-attributes `service.name`/`service.instance.id` to `job`/`instance` and puts all others on `target_info`; to have one on every
-series, list it in `prometheus.prometheusSpec.otlp.promoteResourceAttributes`. To alert on Proxmox going silent, use
-`absent_over_time(...)` on one of its metrics.
+The series have `job="proxmox-ve"`, the dashboard is "Proxmox VE" (`k8s-prod/apps/monitoring/proxmox-dashboard.yaml`; grafana.com
+has none for these metric names). The OTLP receiver keeps metric names as sent (`otlp.translationStrategy:
+UnderscoreEscapingWithoutSuffixes`): Proxmox picks a metric's unit by a substring match over a Perl hash, whose order changes
+with every `pvestatd` restart, so the unit suffix Prometheus appends by default (e.g. `proxmox_vm_cpus_ratio` vs.
+`proxmox_vm_cpus_percent`) would change too. Pushed series don't go through a scrape, so they have no `cluster` label and no `up`
+series. Prometheus maps the OTLP resource attributes `service.name`/`service.instance.id` to `job`/`instance` and puts all
+others on `target_info`; to have one on every series, list it in `prometheus.prometheusSpec.otlp.promoteResourceAttributes`.
+`ProxmoxMetricsMissing` (`k8s-prod/apps/monitoring/rules.yaml`) fires when `target_info{job="proxmox-ve"}` is missing for 15 minutes.
 
 ## Grafana admin password
 

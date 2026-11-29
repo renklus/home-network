@@ -19,6 +19,17 @@ spec:
           annotations:
             summary: 'No metrics from the rancher cluster'
             description: 'The monitoring agent in the rancher cluster (k8s-rancher/apps/monitoring-agent.yaml) has not remote-written any metrics for 15 minutes.'
+    # Proxmox pushes over OTLP, so there is no up series. Prometheus writes target_info with every push.
+    - name: proxmox
+      rules:
+        - alert: ProxmoxMetricsMissing
+          expr: absent(target_info{job="proxmox-ve"})
+          for: 15m
+          labels:
+            severity: critical
+          annotations:
+            summary: 'No metrics from Proxmox'
+            description: 'Proxmox has not pushed any metrics to the OTLP receiver for 15 minutes. Check Datacenter → Metric Server in Proxmox (docs/monitoring.md).'
     # Argo CD runs in the rancher cluster and manages the Applications of both clusters
     - name: argocd
       rules:
