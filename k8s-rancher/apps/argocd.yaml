@@ -14,7 +14,7 @@ spec:
   sources:
   - repoURL: https://argoproj.github.io/argo-helm
     chart: 'argo-cd'
-    targetRevision: '10.20.0'
+    targetRevision: '10.20.2'
     helm:
       # also used for the manual install during cluster bootstrap (see the file), so it must not depend on other apps
       valueFiles:
@@ -54,7 +54,7 @@ spec:
         global:
           image:
             repository: 'quay.io/argoproj/argocd'
-            tag: 'v3.6.3@sha256:f2e45010dbd6aeff01b845d212b436b2d8e7f44d90d437274906c2ab21e59e0d' # Keep this one as it auto-shows good changenotes in renovate.
+            tag: 'v3.6.4@sha256:49f36ec5292e8009ef43e6404bdc123d59c0d52f992f9a6c9ec85e011a735121' # Keep this one as it auto-shows good changenotes in renovate.
         # do not set these explicitly. The helm chart will update it when it is time. (probably not best practice but ok for now)
         # server:
         #   extensions:
