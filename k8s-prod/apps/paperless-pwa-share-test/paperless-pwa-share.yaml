@@ -23,7 +23,7 @@ spec:
         runAsGroup: 65534
       containers:
         - name: paperless-pwa-share
-          image: ghcr.io/renklus/paperless-pwa-share:0.3.1-dev.16@sha256:88a32c9b7291ae5d9ff46028218bd35edac83bbbee5b05313e7a37129c57482e
+          image: ghcr.io/renklus/paperless-pwa-share:0.3.1-dev.18@sha256:0ffc0ca25fe191fc6cbd17849e960e51ea20850e5c9449e1842d37aedafdc862
           env:
             - name: APP_NAME
               value: 'PPS Test'
