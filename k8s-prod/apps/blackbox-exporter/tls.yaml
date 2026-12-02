@@ -1,0 +1,49 @@
+# Checks the TLS certificates of hosts outside the clusters, whose renewal cert-manager can't see (cert-manager's own
+# certificates are covered by cert-manager/rules.yaml). Uses the blackbox exporter's 'tls' module: a TLS handshake that
+# verifies the certificate against the host name. Add 'host:port' targets to 'static.targets'.
+apiVersion: monitoring.coreos.com/v1
+kind: Probe
+metadata:
+  name: tls
+  namespace: blackbox-exporter
+spec:
+  jobName: 'tls'
+  module: 'tls'
+  interval: '5m'
+  prober:
+    url: 'blackbox-exporter-prometheus-blackbox-exporter.blackbox-exporter.svc:9115'
+  targets:
+    staticConfig:
+      static:
+        - 'vrt01p.dev.renklus.ch:8006'  # Proxmox web UI
+        - 'app01l.dev.renklus.ch:5001'  # Synology DSM (HTTPS)
+---
+apiVersion: monitoring.coreos.com/v1
+kind: PrometheusRule
+metadata:
+  name: tls
+  namespace: blackbox-exporter
+spec:
+  groups:
+    - name: tls
+      rules:
+        # The hosts renew their 90-day Let's Encrypt certificates about 30 days before expiry, so 25 days left means renewal
+        # has failed for about five days, which leaves plenty of time to fix it.
+        - alert: TLSCertificateExpiresSoon
+          expr: probe_ssl_earliest_cert_expiry{job="tls"} - time() < 25 * 86400
+          for: 1h
+          labels:
+            severity: warning
+          annotations:
+            summary: 'The TLS certificate of {{ $labels.instance }} expires in less than 25 days'
+            description: 'Renewal on the host has failed. Checked by the blackbox exporter (k8s-prod/apps/blackbox-exporter/tls.yaml).'
+        # An expired or otherwise invalid certificate fails the handshake, and then probe_ssl_earliest_cert_expiry is missing,
+        # so the rule above can't fire. An unreachable host fails here as well.
+        - alert: TLSProbeFailed
+          expr: probe_success{job="tls"} == 0
+          for: 30m
+          labels:
+            severity: critical
+          annotations:
+            summary: 'TLS handshake with {{ $labels.instance }} fails'
+            description: 'The certificate is expired or invalid, or the host is unreachable. Checked by the blackbox exporter (k8s-prod/apps/blackbox-exporter/tls.yaml).'

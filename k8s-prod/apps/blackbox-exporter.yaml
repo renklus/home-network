@@ -1,4 +1,4 @@
-# Probes endpoints from inside the prod cluster on behalf of Prometheus (ping, ...). The Probes, their alert rules and the dashboard are in
+# Probes endpoints from inside the prod cluster on behalf of Prometheus (ping, TLS certificates). The Probes, their alert rules and the dashboard are in
 # blackbox-exporter/.
 apiVersion: argoproj.io/v1alpha1
 kind: Application
@@ -15,7 +15,7 @@ spec:
     helm:
       parameters:
         # fullnameOverride: Otherwise the resources are named '<release>-<chart>' (blackbox-exporter-prometheus-blackbox-exporter).
-        # The Probe in blackbox-exporter/ping.yaml addresses the Service by this name.
+        # The Probes in blackbox-exporter/ address the Service by this name.
         - name: 'fullnameOverride'
           value: 'blackbox-exporter-prometheus-blackbox-exporter'
         - name: 'resources.requests.cpu'
@@ -33,6 +33,12 @@ spec:
               timeout: '5s'
               icmp:
                 preferred_ip_protocol: 'ip4'
+            tls:
+              prober: 'tcp'
+              timeout: '10s'
+              tcp:
+                preferred_ip_protocol: 'ip4'
+                tls: true
         # The chart runs the exporter as non-root without capabilities, so it can't open raw ICMP sockets. This namespaced
         # (safe) sysctl allows unprivileged ICMP sockets for all groups in the pod's network namespace instead of granting NET_RAW.
         podSecurityContext:
