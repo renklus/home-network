@@ -19,7 +19,7 @@ spec:
       valuesObject:
         image:
           repository: 'docker.io/haproxytech/haproxy-alpine'
-          tag: '3.5.0@sha256:31133e98829f801b74e43eac222fd40124990e4b3b864d24c41aa9bd7f6c84ce'
+          tag: '3.5.0@sha256:8e89796bb25f2196a45240be0de1d02d4a7a9a9c31eae6d1137aaba41cb57b96'
         config: |
           global
             log stdout format raw local0
