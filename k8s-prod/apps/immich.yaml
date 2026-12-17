@@ -53,7 +53,7 @@ spec:
                   image:
                     repository: 'docker.io/valkey/valkey'
                     # Use 3 part version number tag because the 2 part tag is not marked as pre release and would be used too early.
-                    tag: '9.2.1-alpine@sha256:89a978dab433c98ba6dfcd06cb94a8adb57ccc465306d35e4e03bd3ce5083b66'
+                    tag: '9.2.2-alpine@sha256:ae04a5023e8dcdcf6aee74542ca38e1e55769bad888e7b2fb99c232b6a63b21a'
                   # Valkey only holds Immich's job queues; the limit leaves headroom for bulk jobs over the whole library.
                   resources:
                     requests:
@@ -68,7 +68,7 @@ spec:
                 main:
                   image:
                     repository: 'ghcr.io/immich-app/immich-server'
-                    tag: 'v3.4.2@sha256:fc880c1bf665b4aab1e74c15e56ab871225989cd546536e6b77e771869af06bd'
+                    tag: 'v3.4.3@sha256:28d427a66d98fd2812211fb596639eab213d3450472b458601cf8de8d2e81440'
                   resources:
                     requests:
                       cpu: '250m'
@@ -105,7 +105,7 @@ spec:
                 main:
                   image:
                     repository: 'ghcr.io/immich-app/immich-machine-learning'
-                    tag: 'v3.4.2@sha256:739405742a79bd7447227c553bb62ed5491aa36acf00bc667af7f9c93b6fae91'
+                    tag: 'v3.4.3@sha256:a8a8c972335745250e80b45d4bbaa5f011c3d66f17729f4ecb0ce9147d07525d'
                   # The default CLIP and facial recognition models need about 2-3Gi while loaded.
                   resources:
                     requests:
