@@ -19,6 +19,8 @@ spec:
           value: 'false'
         - name: 'speaker.priorityClassName'
           value: 'user-system-critical'
+        - name: 'controller.priorityClassName'
+          value: 'user-system-critical'
       valuesObject:
         speaker:
           image:
