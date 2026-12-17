@@ -21,6 +21,8 @@ spec:
           value: 'user-system-critical'
         - name: 'controller.priorityClassName'
           value: 'user-system-critical'
+        - name: 'frrk8s.enabled'
+          value: 'false'
       valuesObject:
         speaker:
           image:
