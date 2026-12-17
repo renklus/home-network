@@ -9,3 +9,12 @@ value: 1000000
 globalDefault: false
 preemptionPolicy: PreemptLowerPriority
 description: 'CNPG database instances; preempt regular workloads when a node lacks room.'
+---
+apiVersion: scheduling.k8s.io/v1
+kind: PriorityClass
+metadata:
+  name: user-system-critical
+value: 1000000000
+globalDefault: false
+preemptionPolicy: PreemptLowerPriority
+description: 'User deployed components that are critical to the cluster.'
