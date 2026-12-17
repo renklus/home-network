@@ -17,6 +17,8 @@ spec:
         # The chart's extra Role for Prometheus isn't needed: kube-prometheus-stack's Prometheus reads targets cluster-wide.
         - name: 'prometheus.rbacPrometheus'
           value: 'false'
+        - name: 'speaker.priorityClassName'
+          value: 'user-system-critical'
       valuesObject:
         speaker:
           image:
