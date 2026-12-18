@@ -18,6 +18,8 @@ spec:
     chart: 'immich'
     targetRevision: '0.13.4'
     helm:
+      # temporary workaround: https://github.com/argoproj/argo-cd/pull/31667/files / https://github.com/immich-app/immich-charts/issues/428
+      skipSchemaValidation: true
       parameters:
         - name: 'immich.persistence.library.existingClaim'
           value: 'immich-media'
