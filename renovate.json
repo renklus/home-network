@@ -179,6 +179,19 @@
       "dependencyDashboardApproval": true
     },
     {
+      "description": "Renovate finds no release notes for these images (postgres-containers publishes no releases, and the '-<postgres major>' suffix of vchord tags doesn't match its release tags), so link the changelog instead",
+      "matchPackageNames": [
+        "ghcr.io/cloudnative-pg/postgresql"
+      ],
+      "changelogUrl": "https://www.postgresql.org/docs/release/"
+    },
+    {
+      "matchPackageNames": [
+        "ghcr.io/pgsty/cnpg/vchord"
+      ],
+      "changelogUrl": "https://github.com/pgsty/vchord/releases"
+    },
+    {
       "description": "Both images ship extensions: the Postgres image vector (pgvector), the vchord image vchord. A new image replaces their files, but not the version registered in the database, which needs ALTER EXTENSION. Immich does that for vchord, but only on startup, and never for vector.",
       "matchFileNames": [
         "k8s-prod/apps/immich/**"
