@@ -19,6 +19,9 @@ spec:
         # only generating and mutating policies are used (kyverno/): no policy reports or cleanup policies needed
         - name: 'features.admissionReports.enabled'
           value: 'false'
+        # without this, the background controller still creates EphemeralReports, which only the disabled reports controller cleans up
+        - name: 'features.reporting.generate'
+          value: 'false'
         - name: 'reportsController.enabled'
           value: 'false'
         - name: 'cleanupController.enabled'
