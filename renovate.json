@@ -179,6 +179,19 @@
       "dependencyDashboardApproval": true
     },
     {
+      "description": "Both images ship extensions: the Postgres image vector (pgvector), the vchord image vchord. A new image replaces their files, but not the version registered in the database, which needs ALTER EXTENSION. Immich does that for vchord, but only on startup, and never for vector.",
+      "matchFileNames": [
+        "k8s-prod/apps/immich/**"
+      ],
+      "matchPackageNames": [
+        "ghcr.io/cloudnative-pg/postgresql",
+        "ghcr.io/pgsty/cnpg/vchord"
+      ],
+      "prBodyNotes": [
+        "**After the rollout** (all 3 instances ready on the new images), check for outdated extensions:\n```bash\nPRIMARY=$(kubectl -n immich get cluster immich-database -o jsonpath='{.status.currentPrimary}')\nkubectl -n immich exec \"$PRIMARY\" -c postgres -- psql app -c \"select name, installed_version, default_version from pg_available_extensions where installed_version <> default_version\"\n```\n- `vchord` listed: restart Immich, which updates it and rebuilds the vector indexes. Don't run `ALTER EXTENSION` for it.\n  ```bash\n  kubectl -n immich rollout restart deployment immich-server\n  ```\n- `vector` listed: Immich doesn't update it. Check the pgvector upgrade notes, then run:\n  ```bash\n  kubectl -n immich exec \"$PRIMARY\" -c postgres -- psql app -c \"ALTER EXTENSION vector UPDATE\"\n  ```"
+      ]
+    },
+    {
       "description": "paperless-pwa-share tags releases '0.2.0' and prereleases '0.2.1-dev.13'. Docker versioning would read '-dev.13' as a compatibility suffix and never leave it; semver also skips the floating tags '0', '0.2', 'latest' and 'dev'. Own app, so no release-age wait (after the 'major' rule to override it too). Prod gets released versions only (ignoreUnstable default)",
       "matchPackageNames": [
         "ghcr.io/renklus/paperless-pwa-share"
