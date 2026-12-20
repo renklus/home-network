@@ -69,15 +69,14 @@
     },
     {
       "customType": "regex",
-      "description": "CloudNativePG Cluster imageName. Tags are '<postgres>-<vectorchord>', e.g. '18.6-1.1.1'",
+      "description": "VectorChord extension image of a CloudNativePG Cluster. Tags are '<vectorchord>-<postgres major>', e.g. '1.5.0-18'; docker versioning keeps the suffix",
       "managerFilePatterns": [
         "/k8s-rancher/apps/.+\\.yaml$/",
         "/k8s-prod/apps/.+\\.yaml$/"
       ],
       "matchStrings": [
-        "imageName: '(?<depName>ghcr\\.io/tensorchord/cloudnative-vectorchord):(?<currentValue>[^'@]+)(?:@(?<currentDigest>sha256:[a-f0-9]+))?'"
+        "reference: '(?<depName>ghcr\\.io/pgsty/cnpg/vchord):(?<currentValue>[^'@]+)(?:@(?<currentDigest>sha256:[a-f0-9]+))?'"
       ],
-      "versioningTemplate": "regex:^(?<major>\\d+)\\.(?<minor>\\d+)-(?<patch>\\d+)\\.(?<build>\\d+)\\.(?<revision>\\d+)$",
       "datasourceTemplate": "docker"
     },
     {
@@ -163,16 +162,16 @@
       "minimumReleaseAge": "60 days"
     },
     {
-      "description": "Immich supports VectorChord >= 0.3, < 2.0 (https://immich.app/docs/administration/postgres-standalone). Tags are '<postgres>-<vectorchord>'",
+      "description": "Immich supports VectorChord >= 0.3, < 2.0 (https://immich.app/docs/administration/postgres-standalone). Tags are '<vectorchord>-<postgres major>'",
       "matchPackageNames": [
-        "ghcr.io/tensorchord/cloudnative-vectorchord"
+        "ghcr.io/pgsty/cnpg/vchord"
       ],
-      "allowedVersions": "/^\\d+\\.\\d+-1\\.\\d+\\.\\d+$/"
+      "allowedVersions": "/^1\\./"
     },
     {
-      "description": "A new Postgres major makes CNPG run an in-place major upgrade that cannot be rolled back. Test restoring a database dump first, then approve it on the Dependency Dashboard",
+      "description": "A new Postgres major makes CNPG run an in-place major upgrade that cannot be rolled back. Test restoring a database dump first, then approve it on the Dependency Dashboard. For Immich, also change the '-<postgres major>' suffix of the vchord image by hand in the same PR",
       "matchPackageNames": [
-        "ghcr.io/tensorchord/cloudnative-vectorchord"
+        "ghcr.io/cloudnative-pg/postgresql"
       ],
       "matchUpdateTypes": [
         "major"

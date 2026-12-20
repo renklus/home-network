@@ -1,5 +1,5 @@
-# Based on https://github.com/immich-app/immich-charts/blob/main/local/cloudnative-pg.yaml, but with the
-# tensorchord/cloudnative-vectorchord image recommended by the chart README instead of an image volume extension.
+# Based on https://github.com/immich-app/immich-charts/blob/main/local/cloudnative-pg.yaml, but without its Database resource,
+# because Immich manages its extensions itself as superuser (see managed.roles).
 # CNPG creates the database 'app' owned by user 'app' and stores the credentials in Secret 'immich-database-app'.
 apiVersion: postgresql.cnpg.io/v1
 kind: Cluster
@@ -31,8 +31,8 @@ spec:
     fsGroup: 26
     runAsNonRoot: true
     fsGroupChangePolicy: 'OnRootMismatch'
-  # Tag is '<postgres>-<vectorchord>'.
-  imageName: 'ghcr.io/tensorchord/cloudnative-vectorchord:18.6-1.1.1@sha256:c7672bc011351a587cc292a94aac7eeebb593ed2e120077bd9c9944c9467db93'
+  # 'standard' instead of 'minimal' because it includes pgvector, which VectorChord requires.
+  imageName: 'ghcr.io/cloudnative-pg/postgresql:18.6-standard-trixie@sha256:de572898499fab9406f0da51929da562f96f3be40ca79fafea8ec1a8d5b42065'
 
   # Memory request equals the limit, as CNPG recommends, so the database is the last to be evicted under memory pressure.
   # Immich requires at least 2GB for Postgres: https://docs.immich.app/install/requirements
@@ -46,6 +46,12 @@ spec:
   postgresql:
     shared_preload_libraries:
       - 'vchord.so'
+    # Mounted read-only at /extensions/vchord. Tag is '<vectorchord>-<postgres major>'; the major must match imageName.
+    # Restart immich-server after a VectorChord update: it updates the extension and reindexes only on startup.
+    extensions:
+      - name: vchord
+        image:
+          reference: 'ghcr.io/pgsty/cnpg/vchord:1.5.0-18@sha256:4d9b1d96766b90ca7b81627f7487b1425661daa1cb701ce0e1d42eedd2ca5b32'
     # A commit returns only once a replica has it too, so a failover loses no committed data.
     # 'required' never falls back to asynchronous; writes block only if both replicas are down at the same time.
     # https://cloudnative-pg.io/documentation/current/replication/#data-durability-and-synchronous-replication
@@ -56,9 +62,16 @@ spec:
 
   managed:
     roles:
-      # Immich's default setup: as superuser, Immich creates and updates its extensions (vchord, earthdistance)
-      # and reindexes after VectorChord updates itself, and its built-in database backup (pg_dumpall) works.
+      # Immich's default setup: as superuser, Immich manages its extensions itself and its built-in database backup (pg_dumpall) works.
       # https://docs.immich.app/administration/postgres-standalone/
+      #
+      # The chart example instead has a CNPG Database resource that creates the extensions (local/cloudnative-pg-database.yaml).
+      # Its user is not a superuser, which creating and updating vchord requires. Not used here:
+      # + Immich would not need superuser, and the extensions would be listed in git.
+      # - Without superuser, vchord updates are manual (ALTER EXTENSION, then REINDEX) and Immich's built-in backup fails.
+      # - With superuser, it adds nothing: Immich already creates missing extensions on startup.
+      # - Never set 'version' for vchord there: CNPG would update the extension but not rebuild the vector indexes, and
+      #   Immich only rebuilds them after an update it did itself.
       - name: app
         ensure: present
         login: true # defaults to false, which would lock Immich out
