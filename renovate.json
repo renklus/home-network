@@ -201,7 +201,7 @@
         "ghcr.io/pgsty/cnpg/vchord"
       ],
       "prBodyNotes": [
-        "**After the rollout** (all 3 instances ready on the new images), check for outdated extensions:\n```bash\nPRIMARY=$(kubectl -n immich get cluster immich-database -o jsonpath='{.status.currentPrimary}')\nkubectl -n immich exec \"$PRIMARY\" -c postgres -- psql app -c \"select name, installed_version, default_version from pg_available_extensions where installed_version <> default_version\"\n```\n- `vchord` listed: restart Immich, which updates it and rebuilds the vector indexes. Don't run `ALTER EXTENSION` for it.\n  ```bash\n  kubectl -n immich rollout restart deployment immich-server\n  ```\n- `vector` listed: Immich doesn't update it. Check the pgvector upgrade notes, then run:\n  ```bash\n  kubectl -n immich exec \"$PRIMARY\" -c postgres -- psql app -c \"ALTER EXTENSION vector UPDATE\"\n  ```"
+        "**After the rollout** (all 3 instances ready on the new images), check for outdated extensions:\n```bash\nPRIMARY=$(kubectl -n immich get cluster.postgresql.cnpg.io immich-database -o jsonpath='{.status.currentPrimary}')\nkubectl -n immich exec \"$PRIMARY\" -c postgres -- psql app -c \"select name, installed_version, default_version from pg_available_extensions where installed_version <> default_version\"\n```\n- `vchord` listed: restart Immich, which updates it and rebuilds the vector indexes. Don't run `ALTER EXTENSION` for it.\n  ```bash\n  kubectl -n immich rollout restart deployment immich-server\n  ```\n- `vector` listed: Immich doesn't update it. Check the pgvector upgrade notes, then run:\n  ```bash\n  kubectl -n immich exec \"$PRIMARY\" -c postgres -- psql app -c \"ALTER EXTENSION vector UPDATE\"\n  ```"
       ]
     },
     {
