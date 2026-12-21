@@ -1,4 +1,5 @@
-# Broker for paperless' task queue. No persistence: on restart, paperless picks up files still in the consume folder.
+# Broker for paperless' task queue. Persisted with RDB snapshots so queued tasks survive upgrades: a queued web/API upload
+# is only referenced by its task. No AOF, because Redis advises against it on NFS.
 apiVersion: apps/v1
 kind: Deployment
 metadata:
@@ -6,6 +7,8 @@ metadata:
   namespace: paperless
 spec:
   replicas: 1
+  strategy:
+    type: Recreate # the old pod must write its final snapshot before the new one loads it
   selector:
     matchLabels:
       app: paperless-redis
@@ -14,17 +17,30 @@ spec:
       labels:
         app: paperless-redis
     spec:
+      securityContext:
+        runAsUser: 3003
+        runAsGroup: 3003
+        fsGroup: 3003
+        fsGroupChangePolicy: OnRootMismatch
       containers:
         - name: redis
           image: docker.io/library/redis:8.12.2@sha256:e490f9a6ba3361161b216cfd6f2fc4126c6e41d63b4c3611fb36dd3f14757030
           ports:
             - containerPort: 6379
+          volumeMounts:
+            - name: data
+              # Current data is saved here on shutdown and according to default rules (at least ever 1h)
+              mountPath: /data
           resources:
             requests:
               cpu: '20m'
               memory: '32Mi'
             limits:
               memory: '256Mi'
+      volumes:
+        - name: data
+          persistentVolumeClaim:
+            claimName: paperless-redis
 ---
 apiVersion: v1
 kind: Service
