@@ -14,12 +14,12 @@ spec:
   sources:
   - repoURL: https://haproxytech.github.io/helm-charts
     chart: haproxy
-    targetRevision: '1.32.2'
+    targetRevision: '1.32.3'
     helm:
       valuesObject:
         image:
           repository: 'docker.io/haproxytech/haproxy-alpine'
-          tag: '3.5.1@sha256:bd77dbf4a6ef261d3b87c35658e8a155514f66e03d173159cfb3209bbdf6a642'
+          tag: '3.5.2@sha256:23aa48fd6ec7696c1deb35b3452496547ef902425881c879c266b5f8cab4ceb9'
         config: |
           global
             log stdout format raw local0
