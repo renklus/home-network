@@ -55,6 +55,8 @@ spec:
                   key: password
             - name: DAILY_SCHEDULE_TIME
               value: '02:00'
+            - name: TOKEN_TIME
+              value: '744' # 31 days
           volumeMounts:
             - name: data
               mountPath: /app/data
